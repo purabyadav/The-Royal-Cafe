@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="hi">
 <head>
     <meta charset="UTF-8">
@@ -28,7 +28,7 @@
             <div class="mb-4">
                 <span class="table-pill fw-semibold" id="welcomeTableBadge">Table #1</span>
                 <div class="mt-2">
-                    <input type="number" id="tableInput" class="form-control text-center mx-auto" style="max-width: 140px;" placeholder="Table No (16)" min="1">
+                    <input type="number" id="tableInput" class="form-control text-center mx-auto" style="max-width: 140px;" placeholder="Table No" min="1">
                 </div>
             </div>
             <button id="enterMenuBtn" class="btn btn-gold btn-lg px-5 rounded-pill">
@@ -54,20 +54,19 @@
         <div id="liveorderTracker" class="status-tracker-card mb-4 d-none text-center">
             <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-2">
                 <span id="orderStatusBadge" class="badge bg-warning text-dark">⌛ Pending</span>
-                <span id="orderPrepTimeBadge" class="badge bg-dark border-warning text-warning" style="border:1px solid #d4af37;">Est. Time: 10-15 Mins</span>
             </div>
             <p id="orderStatusMessage" class="mb-3 small text-white">Your order is sent to the counter.</p>
-            <div class="d-flex flex-wrap justify-content-center align-items-center border-top pt-2 gap-3">
+            <div class="d-flex flex-wrap justify-content-center align-items-center border-top pt-3 gap-3">
                 <div>
-                    <span class="small text-white opacity-75">Active Table Bill:</span>
-                    <strong class="text-warning fs-5 ms-1" id="activeBillAmount">₹0</strong>
+                    <span class="small text-white opacity-75">Running Table Total:</span>
+                    <strong class="text-warning fs-4 ms-1" id="activeBillAmount">₹0</strong>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap justify-content-center gap-2">
                     <button class="btn btn-outline-warning btn-sm rounded-pill" onclick="window.scrollTo({top: 220, behavior: 'smooth'})">
                         + Add More Items
                     </button>
-                    <button class="btn btn-gold btn-sm rounded-pill" data-open-modal="customerBillModal">
-                        📃 View Full Bill
+                    <button class="btn btn-gold btn-sm rounded-pill px-3" id="requestBillBtn">
+                        🧾 I Have Done / Please Give Me a Bill
                     </button>
                 </div>
             </div>
@@ -88,7 +87,7 @@
         <!-- 2. Category Buttons -->
         <div class="text-center mb-4" id="categoryButtonsContainer"></div>
 
-        <!-- 3. Menu Cards Grid (With Local Photos) -->
+        <!-- 3. Menu Cards Grid -->
         <div class="row g-3" id="menuCardsGrid"></div>
     </div>
 
@@ -99,8 +98,7 @@
                 <span class="badge bg-warning text-dark me-2" id="cartCountBadge">0 Items</span>
                 <strong class="text-white fs-5">Total: ₹<span id="cartTotalAmount">0</span></strong>
             </div>
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-warning btn-sm rounded-pill" data-open-modal="customerBillModal">🧾 View Bill</button>
+            <div>
                 <button class="btn btn-gold btn-sm rounded-pill px-4" id="placeOrderBtn">Place Order ➔</button>
             </div>
         </div>
@@ -110,7 +108,7 @@
     <div id="customItemModal" class="custom-modal d-none no-print">
         <div class="custom-modal-dialog">
             <h4 class="text-warning mb-3">➕ Add Custom Extra Item</h4>
-            <p class="small opacity-75 mb-2">Add custom request or extra item to your table bill:</p>
+            <p class="small opacity-75 mb-2">Add custom request or extra item to your table order:</p>
             <input type="text" id="extraItemName" class="form-control mb-2" placeholder="Item Name (e.g. Extra Cheese / Water)">
             <input type="number" id="extraItemPrice" class="form-control mb-3" placeholder="Price (₹)" min="1">
             <div class="d-flex justify-content-end gap-2">
@@ -120,9 +118,44 @@
         </div>
     </div>
 
-    <!-- 6. Customer Digital Bill Modal -->
+    <!-- 6. UPI Payment QR & Direct App Buttons Modal -->
+    <div id="upiPaymentModal" class="custom-modal d-none no-print">
+        <div class="custom-modal-dialog text-center" style="max-width: 400px;">
+            <h4 class="text-warning mb-1">💳 Pay Your Table Bill</h4>
+            <p class="small opacity-75 mb-2">Table #<span id="payModalTable">1</span> • Total Payable Amount</p>
+            <h2 class="text-white mb-3">₹<span id="payModalAmount">0</span></h2>
+
+            <div class="bg-white p-2 rounded d-inline-block mb-2">
+                <img id="dynamicUpiQrImg" src="" alt="Scan UPI QR" style="width: 200px; height: 200px;">
+            </div>
+            <p class="small text-warning mb-2">UPI ID: <strong>8871280184@ybl</strong></p>
+
+            <!-- Direct UPI App Buttons for Single Phone Users -->
+            <p class="small opacity-75 mb-2">Or pay directly using UPI App on this phone:</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                <a id="payPhonePeBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#5f259f;">PhonePe</a>
+                <a id="payGPayBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#1a73e8;">Google Pay</a>
+                <a id="payPaytmBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#00baf2;">Paytm</a>
+                <a id="payNaviBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#10b981;">Navi / Any UPI</a>
+            </div>
+
+            <div id="verifyingPaymentBox" class="alert alert-warning small d-none mb-2">
+                ⏳ <strong>Verifying Payment at Counter...</strong><br>Please wait while counter confirms your payment.
+            </div>
+
+            <div class="d-flex justify-content-between gap-2 mt-2">
+                <button class="btn btn-secondary btn-sm rounded-pill w-50" data-close-modal="upiPaymentModal">Close</button>
+                <button class="btn btn-gold btn-sm rounded-pill w-50" id="iHavePaidBtn">✅ I Have Paid</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Final Paid Digital Bill Modal -->
     <div id="customerBillModal" class="custom-modal d-none">
-        <div class="custom-modal-dialog bill-paper">
+        <div class="custom-modal-dialog bill-paper" id="customerBillCaptureArea">
+            <div class="text-center mb-2" style="background:#d1fae5; color:#065f46; padding:6px; border-radius:6px; font-weight:bold;">
+                ✅ PAYMENT SUCCESSFUL • PAYMENT DONE
+            </div>
             <div class="bill-header text-center">
                 <h3 class="mb-0" style="font-size:1.35rem; letter-spacing:1px;">👩‍🍳 THE ROYAL CAFE</h3>
                 <p class="small mb-0">Vijay Nagar, Indore (M.P.)</p>
@@ -130,8 +163,8 @@
             </div>
             <div class="bill-meta small">
                 <div class="d-flex justify-content-between">
-                    <span><strong>Bill No:</strong> <span id="billOrderId">#ORD-0000</span></span>
                     <span><strong>Table:</strong> <span id="billTableNo">#1</span></span>
+                    <span><strong>Status:</strong> PAID (UPI)</span>
                 </div>
                 <div class="d-flex justify-content-between mt-1">
                     <span><strong>Date:</strong> <span id="billDate">--/--/2026</span></span>
@@ -150,18 +183,10 @@
                 </thead>
                 <tbody id="billItemsTableBody"></tbody>
             </table>
-            <hr class="bill-divider">
+                        <hr class="bill-divider">
             <div class="bill-totals small">
-                <div class="d-flex justify-content-between mb-1">
-                    <span>Sub-Total:</span>
-                    <span id="billSubTotal">₹0</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1">
-                    <span>Packaging / Service (0%):</span>
-                    <span>₹0</span>
-                </div>
                 <div class="d-flex justify-content-between fs-5 mt-2 pt-2" style="border-top:1px solid #000;">
-                    <strong>GRAND TOTAL:</strong>
+                    <strong>GRAND TOTAL PAID:</strong>
                     <strong id="billGrandTotal">₹0</strong>
                 </div>
             </div>
@@ -170,8 +195,8 @@
             <p class="text-center small opacity-75">Please Visit Again</p>
 
             <div class="d-flex justify-content-between gap-2 mt-3 no-print">
-                <button class="btn btn-secondary btn-sm rounded-pill w-50" data-close-modal="customerBillModal">Close</button>
-                <button class="btn btn-gold btn-sm rounded-pill w-50" onclick="window.print()">🖨️ Print Bill</button>
+                <button class="btn btn-secondary btn-sm rounded-pill w-50" id="closeFinalBillBtn">Done & Close</button>
+                <button class="btn btn-gold btn-sm rounded-pill w-50" id="saveBillToGalleryBtn">📥 Save Bill to Gallery</button>
             </div>
         </div>
     </div>
@@ -184,3 +209,4 @@
     <script src="app.js"></script>
 </body>
 </html>
+

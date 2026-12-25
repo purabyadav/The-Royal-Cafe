@@ -26,23 +26,65 @@ const RoyalDB = {
     localStorage.setItem("royal_cafe_orders", JSON.stringify(orders));
   },
 
-  playBell() {
+  // 1. मैनेजर काउंटर के लिए तेज़ और लंबी अलर्ट रिंगटोन (लगभग 2.2 सेकंड)
+  playCounterBell() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(587.33, ctx.currentTime + 0.35);
-      gain.gain.setValueAtTime(0.4, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.5);
+      const notes = [
+        { freq: 880, start: 0, dur: 0.25 },
+        { freq: 1108.73, start: 0.28, dur: 0.25 },
+        { freq: 1318.51, start: 0.56, dur: 0.45 },
+        { freq: 1046.5, start: 1.15, dur: 0.25 },
+        { freq: 1318.51, start: 1.45, dur: 0.65 }
+      ];
+
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+        gain.gain.setValueAtTime(0.9, ctx.currentTime + n.start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + n.start + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + n.start);
+        osc.stop(ctx.currentTime + n.start + n.dur);
+      });
     } catch (e) {
-      console.log("Audio blocked until user clicks screen:", e);
+      console.log("Counter audio blocked until screen click:", e);
     }
+  },
+
+  // 2. कस्टमर के फ़ोन के लिए मीडियम और प्यारी "Ting-Tong" रिंगटोन
+  playCustomerBell() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const notes = [
+        { freq: 783.99, start: 0, dur: 0.35 },
+        { freq: 587.33, start: 0.35, dur: 0.55 }
+      ];
+
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+        gain.gain.setValueAtTime(0.45, ctx.currentTime + n.start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + n.start + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + n.start);
+        osc.stop(ctx.currentTime + n.start + n.dur);
+      });
+    } catch (e) {
+      console.log("Customer audio blocked:", e);
+    }
+  },
+
+  // पुराने बटन (Test Bell आदि) के लिए बैकअप
+  playBell() {
+    this.playCounterBell();
   }
 };

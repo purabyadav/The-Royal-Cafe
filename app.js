@@ -1,11 +1,15 @@
+const CAFE_UPI_ID = "8871280184@ybl";
+const CAFE_UPI_NAME = "The Royal Cafe";
+
 let cart = {};
 let selectedCat = "All";
 let searchQuery = "";
 let tableNo = new URLSearchParams(window.location.search).get("table") || "1";
-let activeOrderId = localStorage.getItem("royal_active_order") || "";
+let sessionOrderIds = JSON.parse(localStorage.getItem(`royal_session_orders_t${tableNo}`) || "[]");
+let tableLiveOrders = [];
 let lastStatusSig = "";
+let paymentCompletedShown = false;
 
-// Firebase DB check (firebase-config.js se)
 const liveDB = (typeof firebase !== "undefined" && firebase.apps.length) ? firebase.firestore() : null;
 
 $("#welcomeTableBadge").text(`Table #${tableNo}`);
@@ -14,7 +18,11 @@ $("#tableInput").val(tableNo);
 
 $("#enterMenuBtn").on("click", () => {
     const entered = $("#tableInput").val().trim();
-    if (entered) tableNo = entered;
+    if (entered) {
+        tableNo = entered;
+        sessionOrderIds = JSON.parse(localStorage.getItem(`royal_session_orders_t${tableNo}`) || "[]");
+        listenToTableOrders();
+    }
     $("#headerTableBadge").text(`Table #${tableNo}`);
     $("#welcomeoverlay").addClass("d-none");
 });
@@ -91,9 +99,7 @@ function updateBottomCart() {
 
 document.querySelectorAll("[data-open-modal]").forEach(btn => {
     btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-open-modal");
-        if (target === "customerBillModal") populateDigitalBillModal();
-        $(`#${target}`).removeClass("d-none");
+        $(`#${btn.getAttribute("data-open-modal")}`).removeClass("d-none");
     });
 });
 
@@ -115,57 +121,30 @@ $("#addExtraItemBtn").on("click", () => {
     updateBottomCart();
 });
 
-function populateDigitalBillModal(confirmedOrder = null) {
-    const orders = RoyalDB.getOrders();
-    const activeOrder = confirmedOrder || (Object.keys(cart).length > 0 ? {
-        id: "PREVIEW",
-        table: tableNo,
-        items: Object.values(cart),
-        total: $("#cartTotalAmount").text(),
-        date: new Date().toLocaleDateString('en-IN'),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    } : orders.find(o => o.id === activeOrderId));
-
-    if (!activeOrder) return;
-
-    $("#billOrderId").text(`#${activeOrder.id}`);
-    $("#billTableNo").text(`#${activeOrder.table}`);
-    $("#billDate").text(activeOrder.date || new Date().toLocaleDateString('en-IN'));
-    $("#billTime").text(activeOrder.time);
-    $("#billSubTotal").text(`₹${activeOrder.total}`);
-    $("#billGrandTotal").text(`₹${activeOrder.total}`);
-
-    $("#billItemsTableBody").html(activeOrder.items.map(i => `
-        <tr>
-            <td>${i.name}</td>
-            <td style="text-align:center;">${i.qty}</td>
-            <td style="text-align:right;">₹${i.price}</td>
-            <td style="text-align:right;"><strong>₹${i.price * i.qty}</strong></td>
-        </tr>
-    `).join(""));
-}
-
 $("#placeOrderBtn").on("click", async () => {
     const items = Object.values(cart);
     if (!items.length) return;
 
     const order = {
         id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
-        table: tableNo,
+        table: String(tableNo),
         items: items,
-        total: $("#cartTotalAmount").text(),
+        total: parseInt($("#cartTotalAmount").text()),
         date: new Date().toLocaleDateString('en-IN'),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: "Pending",
+        paymentStatus: "Unpaid",
         timestamp: Date.now()
     };
 
-    // 1. Local save
     const orders = RoyalDB.getOrders();
     orders.unshift(order);
     RoyalDB.saveOrders(orders);
 
-    // 2. Firebase Live Send (Phone se Laptop par bhejne ke liye)
+    sessionOrderIds.push(order.id);
+    localStorage.setItem(`royal_session_orders_t${tableNo}`, JSON.stringify(sessionOrderIds));
+    paymentCompletedShown = false;
+
     if (liveDB) {
         try {
             await liveDB.collection("orders").doc(order.id).set(order);
@@ -174,47 +153,234 @@ $("#placeOrderBtn").on("click", async () => {
         }
     }
 
-    activeOrderId = order.id;
-    localStorage.setItem("royal_active_order", order.id);
-
-    populateDigitalBillModal(order);
-    $("#customerBillModal").removeClass("d-none");
-
     cart = {};
     renderMenuGrid();
     updateBottomCart();
-    updateTrackerUI(order);
+
+    if (!liveDB) {
+        tableLiveOrders.push(order);
+        updateTableSessionUI(tableLiveOrders);
+    }
 });
 
-function updateTrackerUI(myOrder) {
-    if (!myOrder) return;
-    $("#liveorderTracker").removeClass("d-none");
-    $("#activeBillAmount").text(`₹${myOrder.total}`);
-    
-    if (myOrder.status === "Ready") {
-        $("#orderStatusBadge").text("✅ Ready");
-        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order bilkul taiyar hai!`);
-    } else if (myOrder.status === "Preparing") {
-        $("#orderStatusBadge").text("👨‍🍳 Preparing");
-        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order ban raha hai.`);
-    } else {
-        $("#orderStatusBadge").text("⌛ Pending");
-        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order counter par pahunch gaya hai.`);
-    }
-    $("#orderPrepTimeBadge").addClass("d-none");
+function getCombinedTableSummary(ordersList) {
+    const mergedMap = {};
+    let grandTotal = 0;
 
-    if (myOrder.status !== lastStatusSig) {
-        lastStatusSig = myOrder.status;
-        RoyalDB.playBell();
-    }
+    ordersList.forEach(o => {
+        grandTotal += (parseInt(o.total) || 0);
+        (o.items || []).forEach(item => {
+            const key = `${item.name}-${item.price}`;
+            if (!mergedMap[key]) {
+                mergedMap[key] = { name: item.name, price: item.price, qty: 0 };
+            }
+            mergedMap[key].qty += item.qty;
+        });
+    });
+
+    return { items: Object.values(mergedMap), grandTotal };
 }
 
-// Live status sunna (Jab laptop se manager status badlega toh phone par turant badlega)
-if (liveDB && activeOrderId) {
-    liveDB.collection("orders").doc(activeOrderId).onSnapshot(doc => {
-        if (doc.exists) updateTrackerUI(doc.data());
+function updateTableSessionUI(ordersList) {
+    if (!ordersList || !ordersList.length) {
+        $("#liveorderTracker").addClass("d-none");
+        return;
+    }
+
+    const allPaid = ordersList.every(o => o.paymentStatus === "Paid");
+    if (allPaid) {
+        $("#upiPaymentModal").addClass("d-none");
+        $("#verifyingPaymentBox").addClass("d-none");
+        if (!paymentCompletedShown) {
+            paymentCompletedShown = true;
+            showFinalPaidBill(ordersList);
+            if (RoyalDB.playCustomerBell) RoyalDB.playCustomerBell();
+        }
+        return;
+    }
+
+    const { grandTotal } = getCombinedTableSummary(ordersList);
+    const latestOrder = ordersList[0];
+
+    $("#liveorderTracker").removeClass("d-none");
+    $("#activeBillAmount").text(`₹${grandTotal}`);
+
+    if (latestOrder.status === "Ready") {
+        $("#orderStatusBadge").text("✅ Ready");
+        $("#orderStatusMessage").text(`Table #${tableNo}: Aapka order taiyar hai! Khana khatam hone par neeche bill button dabayein.`);
+    } else if (latestOrder.status === "Preparing") {
+        $("#orderStatusBadge").text("👨‍🍳 Preparing");
+        $("#orderStatusMessage").text(`Table #${tableNo}: Aapka order ban raha hai.`);
+    } else {
+        $("#orderStatusBadge").text("⌛ Pending");
+        $("#orderStatusMessage").text(`Table #${tableNo}: Aapka order counter par pahunch gaya hai.`);
+    }
+
+    const sig = ordersList.map(o => `${o.id}:${o.status}`).join("|");
+    if (lastStatusSig && sig !== lastStatusSig) {
+        if (RoyalDB.playCustomerBell) RoyalDB.playCustomerBell();
+    }
+    lastStatusSig = sig;
+}
+
+$("#requestBillBtn").on("click", () => {
+    const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
+    if (!activeUnpaid.length) return;
+
+    const { grandTotal } = getCombinedTableSummary(activeUnpaid);
+    const upiParams = `pa=${encodeURIComponent(CAFE_UPI_ID)}&pn=${encodeURIComponent(CAFE_UPI_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Table " + tableNo + " Bill")}`;
+    const standardUpiUrl = `upi://pay?${upiParams}`;
+    const qrApiUrl = ["https:/", "api." + "qrserver." + "com", "v1", "create-qr-code", "?size=220x220&data=" + encodeURIComponent(standardUpiUrl)].join("/");
+    $("#payModalTable").text(tableNo);
+    $("#payModalAmount").text(grandTotal);
+    $("#dynamicUpiQrImg").attr("src", qrApiUrl);
+
+    $("#payPhonePeBtn").attr("href", `phonepe://pay?${upiParams}`);
+    $("#payGPayBtn").attr("href", `tez://upi/pay?${upiParams}`);
+    $("#payPaytmBtn").attr("href", `paytmmp://pay?${upiParams}`);
+    $("#payNaviBtn").attr("href", standardUpiUrl);
+
+    $("#upiPaymentModal").removeClass("d-none");
+});
+
+$("#iHavePaidBtn").on("click", async () => {
+    $("#verifyingPaymentBox").removeClass("d-none");
+    $("#iHavePaidBtn").prop("disabled", true).text("Waiting for Counter...");
+
+    const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
+    if (liveDB) {
+        for (const o of activeUnpaid) {
+            try {
+                await liveDB.collection("orders").doc(o.id).update({ paymentStatus: "Verifying" });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    }
+});
+
+function showFinalPaidBill(paidOrdersList) {
+    const { items, grandTotal } = getCombinedTableSummary(paidOrdersList);
+    $("#billTableNo").text(`#${tableNo}`);
+    $("#billDate").text(new Date().toLocaleDateString('en-IN'));
+    $("#billTime").text(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    $("#billGrandTotal").text(`₹${grandTotal}`);
+
+    $("#billItemsTableBody").html(items.map(i => `
+        <tr>
+            <td>${i.name}</td>
+            <td style="text-align:center;">${i.qty}</td>
+            <td style="text-align:right;">₹${i.price}</td>
+            <td style="text-align:right;"><strong>₹${i.price * i.qty}</strong></td>
+        </tr>
+    `).join(""));
+
+    $("#customerBillModal").removeClass("d-none");
+
+        sessionOrderIds = [];
+    localStorage.removeItem(`royal_session_orders_t${tableNo}`);
+    $("#liveorderTracker").addClass("d-none");
+}
+
+$("#saveBillToGalleryBtn").on("click", () => {
+    const { items, grandTotal } = getCombinedTableSummary(tableLiveOrders);
+    const canvas = document.createElement("canvas");
+    const rowHeight = 28;
+    canvas.width = 420;
+    canvas.height = 310 + (items.length * rowHeight);
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#065f46";
+    ctx.fillRect(20, 15, 380, 34);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("PAYMENT SUCCESSFUL - PAYMENT DONE", 210, 37);
+
+    ctx.fillStyle = "#111111";
+    ctx.font = "bold 20px Georgia";
+    ctx.fillText("THE ROYAL CAFE", 210, 78);
+    ctx.font = "12px Arial";
+    ctx.fillText("Vijay Nagar, Indore (M.P.) | PAID RECEIPT", 210, 98);
+
+    ctx.textAlign = "left";
+    ctx.fillText(`Table: #${tableNo}`, 25, 130);
+    ctx.textAlign = "right";
+    ctx.fillText(`Date: ${new Date().toLocaleDateString('en-IN')}`, 395, 130);
+
+    ctx.beginPath();
+    ctx.moveTo(25, 145);
+    ctx.lineTo(395, 145);
+    ctx.stroke();
+
+    let y = 170;
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("Item", 25, y);
+    ctx.textAlign = "right";
+    ctx.fillText("Qty x Rate = Total", 395, y);
+
+    y += 25;
+    ctx.font = "13px Arial";
+    items.forEach(i => {
+        ctx.textAlign = "left";
+        ctx.fillText(i.name, 25, y);
+        ctx.textAlign = "right";
+        ctx.fillText(`${i.qty} x ₹${i.price} = ₹${i.price * i.qty}`, 395, y);
+        y += rowHeight;
     });
+
+    ctx.beginPath();
+    ctx.moveTo(25, y);
+    ctx.lineTo(395, y);
+    ctx.stroke();
+
+    y += 30;
+    ctx.font = "bold 18px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("GRAND TOTAL PAID:", 25, y);
+    ctx.textAlign = "right";
+    ctx.fillText(`₹${grandTotal}`, 395, y);
+
+    y += 35;
+    ctx.font = "12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Thank You For Dining With Us!", 210, y);
+
+    const link = document.createElement("a");
+    link.download = `RoyalCafe_Table${tableNo}_Bill.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+});
+
+$("#closeFinalBillBtn").on("click", () => {
+    $("#customerBillModal").addClass("d-none");
+    tableLiveOrders = [];
+    lastStatusSig = "";
+    $("#iHavePaidBtn").prop("disabled", false).text("✅ I Have Paid");
+});
+
+function listenToTableOrders() {
+    if (!liveDB) return;
+    liveDB.collection("orders")
+        .where("table", "==", String(tableNo))
+        .onSnapshot(snapshot => {
+            const matched = [];
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                if (sessionOrderIds.includes(data.id)) {
+                    matched.push(data);
+                }
+            });
+            matched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            tableLiveOrders = matched;
+            updateTableSessionUI(tableLiveOrders);
+        });
 }
 
 renderCategories();
 renderMenuGrid();
+listenToTableOrders();

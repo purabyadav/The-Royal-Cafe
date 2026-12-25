@@ -15,12 +15,12 @@
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h2 class="brand-title text-warning mb-0 fs-3">👩‍🍳 The Royal Cafe — Counter</h2>
-                <small class="text-white opacity-75">Live Order Management, ETA Timer & Retail Billing</small>
+                <small class="text-white opacity-75">Live Table Management, UPI Verification & Combined Billing</small>
             </div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <span class="table-pill fw-semibold">🟢 Live Sync Active</span>
-                <button class="btn btn-outline-warning btn-sm rounded-pill" onclick="RoyalDB.playBell()">🔔 Test Bell</button>
-                <button class="btn btn-danger btn-sm rounded-pill" id="clearOrdersBtn">🗑️ Clear History</button>
+                <button class="btn btn-outline-warning btn-sm rounded-pill" onclick="RoyalDB.playCounterBell()">🔔 Test Bell</button>
+                <button class="btn btn-gold btn-sm rounded-pill" id="saveAndClearDayBtn">📥 Save Day Report & Clear</button>
             </div>
         </div>
     </header>
@@ -50,7 +50,7 @@
             </div>
             <div class="col-6 col-md-3">
                 <div class="status-tracker-card text-center">
-                    <small class="text-uppercase opacity-75">Total Revenue</small>
+                    <small class="text-uppercase opacity-75">Today's Revenue</small>
                     <h2 class="text-warning mt-1 mb-0" id="statTotalRevenue">₹0</h2>
                 </div>
             </div>
@@ -59,14 +59,15 @@
         <!-- Counter Filter & Search Controls -->
         <div class="status-tracker-card mb-4">
             <div class="row g-2 align-items-center justify-content-between">
-                <div class="col-md-6">
-                    <input type="text" id="adminSearchInput" class="form-control rounded-pill px-3" placeholder="🔎︎ Search by Table No (e.g. 16) or Order ID...">
+                <div class="col-md-5">
+                    <input type="text" id="adminSearchInput" class="form-control rounded-pill px-3" placeholder="🔎︎ Search by Table No or Order ID...">
                 </div>
-                <div class="col-md-6 text-center">
-                    <button class="cat-pill-btn active" onclick="setAdminFilter('All', this)">All Orders</button>
+                <div class="col-md-7 text-center">
+                    <button class="cat-pill-btn active" onclick="setAdminFilter('All', this)">All</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Pending', this)">⌛ Pending</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Preparing', this)">👨‍🍳 Preparing</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Ready', this)">✅ Ready</button>
+                    <button class="cat-pill-btn" onclick="setAdminFilter('Paid', this)">💰 Paid History</button>
                 </div>
             </div>
         </div>
@@ -79,17 +80,17 @@
         <div class="row g-3" id="adminOrdersGrid"></div>
     </div>
 
-    <!-- Full Retail Counter Bill Print Modal -->
+    <!-- Full Retail Combined Counter Bill Print Modal -->
     <div id="counterBillModal" class="custom-modal d-none">
         <div class="custom-modal-dialog bill-paper">
             <div class="text-center">
                 <h3 class="mb-0" style="font-size:1.35rem; letter-spacing:1px;">👩‍🍳 THE ROYAL CAFE</h3>
                 <p class="small mb-0">Vijay Nagar, Indore (M.P.)</p>
-                <p class="small mb-2">GSTIN: 23ROYALCAFE2026Z1 • COUNTER COPY</p>
+                <p class="small mb-2">GSTIN: 23ROYALCAFE2026Z1 • COMBINED TABLE BILL</p>
             </div>
             <div class="small">
                 <div class="d-flex justify-content-between">
-                    <span><strong>Invoice:</strong> <span id="cBillId">#ORD-0000</span></span>
+                    <span><strong>Bill No:</strong> <span id="cBillId">#TBL-1</span></span>
                     <span><strong>Table:</strong> <span id="cBillTable">#1</span></span>
                 </div>
                 <div class="d-flex justify-content-between mt-1">
@@ -115,7 +116,7 @@
                 <strong id="cBillGrandTotal">₹0</strong>
             </div>
             <hr class="bill-divider">
-            <p class="text-center small mb-0">Authorized Counter Receipt</p>
+            <p class="text-center small mb-0">PAID • Authorized Counter Receipt</p>
 
             <div class="d-flex justify-content-between gap-2 mt-3 no-print">
                 <button class="btn btn-secondary btn-sm rounded-pill w-50" onclick="$('#counterBillModal').addClass('d-none')">Close</button>
