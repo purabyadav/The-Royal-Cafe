@@ -1,0 +1,124 @@
+body {
+    background: linear-gradient(rgba(28, 17, 11, 0.88), rgba(20, 12, 8, 0.92)),
+                url('images/menu-bg.jpg') no-repeat center center fixed;
+    background-size: cover;
+    color: #fff;
+}
+body.admin-body { background: #1a110b; }
+
+/* Opening Welcome Pamphlet */
+#welcomeoverlay {
+    position: fixed; inset: 0;
+    background: linear-gradient(rgba(18, 10, 6, 0.78), rgba(18, 10, 6, 0.85)),
+                url('images/welcome-bg.jpg') no-repeat center center;
+    background-size: cover;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3000; padding: 15px; text-align: center;
+}
+.pamphlet-box {
+    background: rgba(35, 21, 14, 0.85);
+    backdrop-filter: blur(10px);
+    border: 2px solid #d4af37;
+    border-radius: 24px;
+    padding: 32px 24px;
+    max-width: 460px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+}
+.chef-emblem { font-size: 3rem; margin-bottom: 8px; }
+.welcome-food-strip {
+    display: flex; justify-content: center; gap: 10px; margin: 18px 0;
+}
+.welcome-food-strip img {
+    width: 68px; height: 68px; object-fit: cover;
+    border-radius: 50%; border: 2px solid #ffd54f;
+}
+.table-pill {
+    background: rgba(212, 175, 55, 0.2);
+    border: 1px solid #ffd54f;
+    color: #ffd54f; padding: 4px 14px; border-radius: 20px; font-size: 0.9rem;
+}
+
+/* Header & Live Tracker */
+.hero-header {
+    background: rgba(25, 14, 9, 0.95);
+    padding: 14px 0;
+    border-bottom: 2px solid #d4af37;
+}
+.status-tracker-card {
+    background: rgba(45, 27, 18, 0.92);
+    border: 1.5px solid #d4af37;
+    border-radius: 16px;
+    padding: 16px;
+}
+
+/* Category Pills */
+.cat-pill-btn {
+    background: rgba(255,255,255,0.1);
+    color: #fff; border: 1px solid #d4af37;
+    padding: 8px 18px; border-radius: 30px; margin: 4px; font-weight: 600; cursor: pointer;
+}
+.cat-pill-btn.active {
+    background: #ffd54f; color: #1f140f;
+}
+
+/* Menu Cards with Auto-Sized Item Photos */
+.menu-item-card {
+    background: rgba(38, 23, 15, 0.95);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 16px; overflow: hidden; text-align: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    height: 100%; display: flex; flex-direction: column;
+}
+.menu-item-card img {
+    width: 100%; height: 170px; object-fit: cover; display: block;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+}
+.menu-card-body {
+    padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+}
+.qty-control { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 8px; }
+.qty-control button {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #ffd54f; color: #1f140f; font-weight: 800; border: none; cursor: pointer;
+}
+
+/* Fixed Bottom Cart */
+.fixed-bottom-cart {
+    position: fixed; bottom: 0; left: 0; width: 100%;
+    background: #1a0f0a; border-top: 2px solid #d4af37;
+    padding: 12px 0; z-index: 1500;
+}
+
+/* Modals & Digital Bill Paper */
+.custom-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.80);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 4000; padding: 15px; overflow-y: auto;
+}
+.custom-modal-dialog {
+    background: #26170f; border: 2px solid #d4af37;
+    border-radius: 16px; padding: 20px; width: 100%; max-width: 420px;
+}
+.bill-paper {
+    background: #ffffff !important; color: #000000 !important;
+    font-family: 'Courier New', Courier, monospace;
+}
+.bill-divider { border: none; border-top: 1.5px dashed #000; margin: 10px 0; }
+.bill-table th, .bill-table td { padding: 4px 2px; }
+
+/* Admin Cards */
+.admin-order-card {
+    background: #26170f; border: 1.5px solid #d4af37;
+    border-radius: 14px; padding: 16px; color: #fff;
+}
+.admin-order-card select {
+    width: 100%; padding: 8px; border-radius: 8px; margin: 10px 0; font-weight: bold;
+}
+
+@media print {
+    .no-print { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    .custom-modal { position: static !important; background: none !important; padding: 0 !important; }
+    .bill-paper { border: 1.5px dashed #000 !important; box-shadow: none !important; max-width: 340px !important; margin: 0 auto; }
+    .print-only { display: block !important; width: 340px; margin: 0 auto; font-family: monospace; color: #000 !important; }
+}

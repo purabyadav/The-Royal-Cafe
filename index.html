@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Royal Cafe | Digital Menu</title>
+
+    <link rel="stylesheet" href="bootstrap-local.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 1. Opening Welcome Pamphlet -->
+    <div id="welcomeoverlay" class="no-print">
+        <div class="pamphlet-box">
+            <div class="chef-emblem">👩🏻‍🍳</div>
+            <p class="text-uppercase text-warning mb-1 small">★ Chef's Signature Menu ★</p>
+            <h1 class="brand-title text-white mb-2" style="font-size:2.4rem;">The Royal Cafe</h1>
+            <p class="text-white opacity-75 mb-3">Fresh flavors, crafted with passion, served hot right to your table.</p>
+
+            <div class="welcome-food-strip">
+                <img src="images/tea.jpg" alt="Tea">
+                <img src="images/french-fries.jpg" alt="French Fries">
+                <img src="images/white-sauce-pasta.jpg" alt="Pasta">
+                <img src="images/farmhouse-pizza.jpg" alt="Pizza">
+            </div>
+            
+            <div class="mb-4">
+                <span class="table-pill fw-semibold" id="welcomeTableBadge">Table #1</span>
+                <div class="mt-2">
+                    <input type="number" id="tableInput" class="form-control text-center mx-auto" style="max-width: 140px;" placeholder="Table No (16)" min="1">
+                </div>
+            </div>
+            <button id="enterMenuBtn" class="btn btn-gold btn-lg px-5 rounded-pill">
+                Explore Menu ➜
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="hero-header sticky-top text-center no-print">
+        <div class="container">
+            <h2 class="brand-title text-warning mb-1 fs-3">👩‍🍳 The Royal Cafe</h2>
+            <div class="d-flex justify-content-center align-items-center gap-2">
+                <small class="text-white opacity-75">Authentic Taste & Quick Service</small>
+                <span class="table-pill fw-semibold" id="headerTableBadge">Table #1</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container my-4 no-print" style="padding-bottom: 95px;">
+        <!-- Live Order Tracker -->
+        <div id="liveorderTracker" class="status-tracker-card mb-4 d-none text-center">
+            <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-2">
+                <span id="orderStatusBadge" class="badge bg-warning text-dark">⌛ Pending</span>
+                <span id="orderPrepTimeBadge" class="badge bg-dark border-warning text-warning" style="border:1px solid #d4af37;">Est. Time: 10-15 Mins</span>
+            </div>
+            <p id="orderStatusMessage" class="mb-3 small text-white">Your order is sent to the counter.</p>
+            <div class="d-flex flex-wrap justify-content-center align-items-center border-top pt-2 gap-3">
+                <div>
+                    <span class="small text-white opacity-75">Active Table Bill:</span>
+                    <strong class="text-warning fs-5 ms-1" id="activeBillAmount">₹0</strong>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-warning btn-sm rounded-pill" onclick="window.scrollTo({top: 220, behavior: 'smooth'})">
+                        + Add More Items
+                    </button>
+                    <button class="btn btn-gold btn-sm rounded-pill" data-open-modal="customerBillModal">
+                        📃 View Full Bill
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Custom Extra Item -->
+        <div class="row g-2 mb-3 justify-content-center align-items-center">
+            <div class="col-md-6">
+                <input type="text" id="menuSearchInput" class="form-control text-center rounded-pill px-3" placeholder="🔎︎ Search tea, fries, pasta, pizza...">
+            </div>
+            <div class="col-md-3 text-center">
+                <button class="btn btn-outline-warning rounded-pill w-100" data-open-modal="customItemModal">
+                    ➕ Custom Extra Item
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Category Buttons -->
+        <div class="text-center mb-4" id="categoryButtonsContainer"></div>
+
+        <!-- 3. Menu Cards Grid (With Local Photos) -->
+        <div class="row g-3" id="menuCardsGrid"></div>
+    </div>
+
+    <!-- 4. Fixed Bottom Cart Bar -->
+    <div id="fixedCartBar" class="fixed-bottom-cart d-none no-print">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div>
+                <span class="badge bg-warning text-dark me-2" id="cartCountBadge">0 Items</span>
+                <strong class="text-white fs-5">Total: ₹<span id="cartTotalAmount">0</span></strong>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-warning btn-sm rounded-pill" data-open-modal="customerBillModal">🧾 View Bill</button>
+                <button class="btn btn-gold btn-sm rounded-pill px-4" id="placeOrderBtn">Place Order ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Custom Extra Item Modal -->
+    <div id="customItemModal" class="custom-modal d-none no-print">
+        <div class="custom-modal-dialog">
+            <h4 class="text-warning mb-3">➕ Add Custom Extra Item</h4>
+            <p class="small opacity-75 mb-2">Add custom request or extra item to your table bill:</p>
+            <input type="text" id="extraItemName" class="form-control mb-2" placeholder="Item Name (e.g. Extra Cheese / Water)">
+            <input type="number" id="extraItemPrice" class="form-control mb-3" placeholder="Price (₹)" min="1">
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-secondary btn-sm rounded-pill" data-close-modal="customItemModal">Cancel</button>
+                <button class="btn btn-gold btn-sm rounded-pill" id="addExtraItemBtn">Add to Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Customer Digital Bill Modal -->
+    <div id="customerBillModal" class="custom-modal d-none">
+        <div class="custom-modal-dialog bill-paper">
+            <div class="bill-header text-center">
+                <h3 class="mb-0" style="font-size:1.35rem; letter-spacing:1px;">👩‍🍳 THE ROYAL CAFE</h3>
+                <p class="small mb-0">Vijay Nagar, Indore (M.P.)</p>
+                <p class="small mb-2">GSTIN: 23ROYALCAFE2026Z1</p>
+            </div>
+            <div class="bill-meta small">
+                <div class="d-flex justify-content-between">
+                    <span><strong>Bill No:</strong> <span id="billOrderId">#ORD-0000</span></span>
+                    <span><strong>Table:</strong> <span id="billTableNo">#1</span></span>
+                </div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span><strong>Date:</strong> <span id="billDate">--/--/2026</span></span>
+                    <span><strong>Time:</strong> <span id="billTime">--:--</span></span>
+                </div>
+            </div>
+            <hr class="bill-divider">
+            <table class="bill-table w-100 small">
+                <thead>
+                    <tr>
+                        <th style="text-align:left;">Item Name</th>
+                        <th style="text-align:center;">Qty</th>
+                        <th style="text-align:right;">Rate</th>
+                        <th style="text-align:right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="billItemsTableBody"></tbody>
+            </table>
+            <hr class="bill-divider">
+            <div class="bill-totals small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Sub-Total:</span>
+                    <span id="billSubTotal">₹0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Packaging / Service (0%):</span>
+                    <span>₹0</span>
+                </div>
+                <div class="d-flex justify-content-between fs-5 mt-2 pt-2" style="border-top:1px solid #000;">
+                    <strong>GRAND TOTAL:</strong>
+                    <strong id="billGrandTotal">₹0</strong>
+                </div>
+            </div>
+            <hr class="bill-divider">
+            <p class="text-center small mb-0">★ Thank You For Dining With Us! ★</p>
+            <p class="text-center small opacity-75">Please Visit Again</p>
+
+            <div class="d-flex justify-content-between gap-2 mt-3 no-print">
+                <button class="btn btn-secondary btn-sm rounded-pill w-50" data-close-modal="customerBillModal">Close</button>
+                <button class="btn btn-gold btn-sm rounded-pill w-50" onclick="window.print()">🖨️ Print Bill</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="jquery-local.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="local-db.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
