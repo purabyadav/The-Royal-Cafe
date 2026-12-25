@@ -157,7 +157,6 @@ $("#placeOrderBtn").on("click", async () => {
         date: new Date().toLocaleDateString('en-IN'),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: "Pending",
-        eta: "10-15 Mins",
         timestamp: Date.now()
     };
 
@@ -191,22 +190,26 @@ function updateTrackerUI(myOrder) {
     if (!myOrder) return;
     $("#liveorderTracker").removeClass("d-none");
     $("#activeBillAmount").text(`₹${myOrder.total}`);
-    $("#orderStatusBadge").text(myOrder.status === "Ready" ? "✅ Ready" : `⌛ ${myOrder.status}`);
-    $("#orderPrepTimeBadge").text(`Est. Time: ${myOrder.eta}`);
-    $("#orderStatusMessage").text(
-        myOrder.status === "Ready"
-            ? `Table #${myOrder.table}: Aapka order bilkul taiyar hai!`
-            : `Counter par order ban raha hai (${myOrder.eta}).`
-    );
+    
+    if (myOrder.status === "Ready") {
+        $("#orderStatusBadge").text("✅ Ready");
+        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order bilkul taiyar hai!`);
+    } else if (myOrder.status === "Preparing") {
+        $("#orderStatusBadge").text("👨‍🍳 Preparing");
+        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order ban raha hai.`);
+    } else {
+        $("#orderStatusBadge").text("⌛ Pending");
+        $("#orderStatusMessage").text(`Table #${myOrder.table}: Aapka order counter par pahunch gaya hai.`);
+    }
+    $("#orderPrepTimeBadge").addClass("d-none");
 
-    const sig = `${myOrder.status}-${myOrder.eta}`;
-    if (sig !== lastStatusSig) {
-        lastStatusSig = sig;
+    if (myOrder.status !== lastStatusSig) {
+        lastStatusSig = myOrder.status;
         RoyalDB.playBell();
     }
 }
 
-// Live status sunna (Jab laptop se manager status "Ready" karega toh phone par turant badlega)
+// Live status sunna (Jab laptop se manager status badlega toh phone par turant badlega)
 if (liveDB && activeOrderId) {
     liveDB.collection("orders").doc(activeOrderId).onSnapshot(doc => {
         if (doc.exists) updateTrackerUI(doc.data());
@@ -215,4 +218,3 @@ if (liveDB && activeOrderId) {
 
 renderCategories();
 renderMenuGrid();
-           

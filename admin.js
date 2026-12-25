@@ -46,7 +46,7 @@ function renderCounter() {
                     <strong class="text-warning fs-5">Table #${o.table}</strong>
                     <span class="badge ${o.status === 'Ready' ? 'bg-success' : 'bg-warning text-dark'}">${o.status}</span>
                 </div>
-                <p class="small opacity-75 mb-2">ID: <strong>${o.id}</strong> • ${o.time}<br>Est. Time: <strong class="text-warning">${o.eta}</strong></p>
+                <p class="small opacity-75 mb-2">ID: <strong>${o.id}</strong> • ${o.time}</p>
                 
                 <div class="border-top pt-2 mb-2">
                     ${o.items.map(i => `
@@ -62,16 +62,9 @@ function renderCounter() {
                     <strong class="text-warning fs-5">₹${o.total}</strong>
                 </div>
 
-                <select onchange="updateOrderById('${o.id}', this.value, 'Preparing')">
-                    <option value="5 Mins" ${o.eta === '5 Mins' ? 'selected' : ''}>⏱️ Est. Time: 5 Mins</option>
-                    <option value="10-15 Mins" ${o.eta === '10-15 Mins' ? 'selected' : ''}>⏱️ Est. Time: 10-15 Mins</option>
-                    <option value="20 Mins" ${o.eta === '20 Mins' ? 'selected' : ''}>⏱️ Est. Time: 20 Mins</option>
-                    <option value="30 Mins" ${o.eta === '30 Mins' ? 'selected' : ''}>⏱️ Est. Time: 30 Mins</option>
-                </select>
-
                 <div class="d-flex gap-2 mt-2">
-                    <button class="btn btn-outline-warning btn-sm w-50" onclick="updateOrderById('${o.id}', '${o.eta}', 'Preparing')">👨‍🍳 Preparing</button>
-                    <button class="btn btn-gold btn-sm w-50" onclick="updateOrderById('${o.id}', '${o.eta}', 'Ready')">✅ Ready</button>
+                    <button class="btn btn-outline-warning btn-sm w-50" onclick="updateOrderById('${o.id}', 'Preparing')">👨‍🍳 Preparing</button>
+                    <button class="btn btn-gold btn-sm w-50" onclick="updateOrderById('${o.id}', 'Ready')">✅ Ready</button>
                     <button class="btn btn-secondary btn-sm" onclick="openCounterBillModal('${o.id}')">🖨️</button>
                 </div>
             </div>
@@ -79,10 +72,9 @@ function renderCounter() {
     `).join(""));
 }
 
-async function updateOrderById(orderId, eta, status) {
+async function updateOrderById(orderId, status) {
     const idx = allOrders.findIndex(o => o.id === orderId);
     if (idx !== -1) {
-        allOrders[idx].eta = eta;
         allOrders[idx].status = status;
         RoyalDB.saveOrders(allOrders);
         renderCounter();
@@ -90,7 +82,7 @@ async function updateOrderById(orderId, eta, status) {
 
     if (liveDB) {
         try {
-            await liveDB.collection("orders").doc(orderId).update({ eta, status });
+            await liveDB.collection("orders").doc(orderId).update({ status });
         } catch (err) {
             console.error("Firebase Update Error:", err);
         }
