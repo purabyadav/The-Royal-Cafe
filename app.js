@@ -225,27 +225,33 @@ function updateTableSessionUI(ordersList) {
 
 $("#requestBillBtn").on("click", () => {
     const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
-    if (!activeUnpaid.length) return;
+    if (!activeUnpaid.length) {
+        alert("Pehle kam se kam ek order karein!");
+        return;
+    }
 
     const { grandTotal } = getCombinedTableSummary(activeUnpaid);
     const upiParams = `pa=${encodeURIComponent(CAFE_UPI_ID)}&pn=${encodeURIComponent(CAFE_UPI_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Table " + tableNo + " Bill")}`;
     const standardUpiUrl = `upi://pay?${upiParams}`;
-    const qrApiUrl = ["https:/", "api." + "qrserver." + "com", "v1", "create-qr-code", "?size=220x220&data=" + encodeURIComponent(standardUpiUrl)].join("/");
+    const qrApiUrl = ["https:/", "quickchart." + "io", "qr?size=220&text=" + encodeURIComponent(standardUpiUrl)].join("/");
+
     $("#payModalTable").text(tableNo);
     $("#payModalAmount").text(grandTotal);
-    $("#dynamicUpiQrImg").attr("src", qrApiUrl);
 
-    $("#payPhonePeBtn").attr("href", `phonepe://pay?${upiParams}`);
-    $("#payGPayBtn").attr("href", `tez://upi/pay?${upiParams}`);
-    $("#payPaytmBtn").attr("href", `paytmmp://pay?${upiParams}`);
-    $("#payNaviBtn").attr("href", standardUpiUrl);
+    document.getElementById("dynamicUpiQrImg").src = qrApiUrl;
+    document.getElementById("payPhonePeBtn").href = `phonepe://pay?${upiParams}`;
+    document.getElementById("payGPayBtn").href = `tez://upi/pay?${upiParams}`;
+    document.getElementById("payPaytmBtn").href = `paytmmp://pay?${upiParams}`;
+    document.getElementById("payNaviBtn").href = standardUpiUrl;
 
     $("#upiPaymentModal").removeClass("d-none");
 });
 
 $("#iHavePaidBtn").on("click", async () => {
     $("#verifyingPaymentBox").removeClass("d-none");
-    $("#iHavePaidBtn").prop("disabled", true).text("Waiting for Counter...");
+    const paidBtn = document.getElementById("iHavePaidBtn");
+    paidBtn.disabled = true;
+    paidBtn.innerText = "Waiting for Counter...";
 
     const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
     if (liveDB) {
@@ -258,6 +264,7 @@ $("#iHavePaidBtn").on("click", async () => {
         }
     }
 });
+
 
 function showFinalPaidBill(paidOrdersList) {
     const { items, grandTotal } = getCombinedTableSummary(paidOrdersList);
@@ -360,7 +367,10 @@ $("#closeFinalBillBtn").on("click", () => {
     $("#customerBillModal").addClass("d-none");
     tableLiveOrders = [];
     lastStatusSig = "";
-    $("#iHavePaidBtn").prop("disabled", false).text("✅ I Have Paid");
+    const paidBtn = document.getElementById("iHavePaidBtn");
+    paidBtn.disabled = false;
+    paidBtn.innerText = "✅ I Have Paid";
+
 });
 
 function listenToTableOrders() {
