@@ -157,10 +157,10 @@ $("#placeOrderBtn").on("click", async () => {
     renderMenuGrid();
     updateBottomCart();
 
-    if (!liveDB) {
+    
         tableLiveOrders.push(order);
         updateTableSessionUI(tableLiveOrders);
-    }
+    
 });
 
 function getCombinedTableSummary(ordersList) {
