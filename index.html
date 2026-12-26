@@ -118,7 +118,50 @@
         </div>
     </div>
 
-    <!-- 6. UPI Payment QR & Direct App Buttons Modal -->
+    <!-- 6A. Payment Option Selection Modal (Cash vs UPI) -->
+    <div id="paymentChoiceModal" class="custom-modal d-none no-print">
+        <div class="custom-modal-dialog text-center" style="max-width: 400px;">
+            <h4 class="text-warning mb-1">🧾 Select Payment Method</h4>
+            <p class="small opacity-75 mb-2">Table #<span id="choiceModalTable">1</span> • Total Bill Amount</p>
+            <h2 class="text-white mb-4">₹<span id="choiceModalAmount">0</span></h2>
+
+            <div class="d-grid gap-3 mb-3">
+                <button class="btn btn-gold btn-lg rounded-pill fw-bold" id="chooseCashPayBtn">
+                    💵 Cash Payment (At Counter)
+                </button>
+                <button class="btn btn-outline-warning btn-lg rounded-pill fw-bold" id="chooseUpiPayBtn">
+                    📱 UPI / QR Payment
+                </button>
+            </div>
+
+            <button class="btn btn-secondary btn-sm rounded-pill px-4" data-close-modal="paymentChoiceModal">Cancel</button>
+        </div>
+    </div>
+
+    <!-- 6B. Cash Payment Request & Counter Message Modal -->
+    <div id="cashPaymentModal" class="custom-modal d-none no-print">
+        <div class="custom-modal-dialog text-center" style="max-width: 410px;">
+            <div class="fs-1 mb-2">💵</div>
+            <h4 class="text-warning mb-2">Cash Payment Request Sent!</h4>
+            <p class="small opacity-75 mb-2">Table #<span id="cashModalTable">1</span> • Payable Cash: <strong class="text-warning fs-5">₹<span id="cashModalAmount">0</span></strong></p>
+
+            <div class="alert alert-warning text-dark small fw-semibold mb-3" style="border-radius: 12px;">
+                ✅ Aapki Cash Payment request counter par bhej di gayi hai!<br><br>
+                Kripya counter par aakar payment kar dein, wahin se aapko aapka final bill mil jayega. Dhanyavaad! 🙏
+            </div>
+
+            <p class="small text-white opacity-75 mb-3">
+                ⏳ Waiting for counter confirmation... Jaise hi manager payment confirm karenge, aapka digital bill yahan khul jayega.
+            </p>
+
+            <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-outline-warning btn-sm rounded-pill px-3" id="switchToUpiBtn">Switch to UPI</button>
+                <button class="btn btn-secondary btn-sm rounded-pill px-4" data-close-modal="cashPaymentModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6C. UPI Payment QR & Direct App Buttons Modal -->
     <div id="upiPaymentModal" class="custom-modal d-none no-print">
         <div class="custom-modal-dialog text-center" style="max-width: 400px;">
             <h4 class="text-warning mb-1">💳 Pay Your Table Bill</h4>
@@ -138,8 +181,7 @@
                 <a id="payPaytmBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#00baf2;">Paytm</a>
                 <a id="payNaviBtn" href="#" class="btn btn-sm rounded-pill text-white" style="background:#10b981;">Navi / Any UPI</a>
             </div>
-
-            <div id="verifyingPaymentBox" class="alert alert-warning small d-none mb-2">
+                        <div id="verifyingPaymentBox" class="alert alert-warning small d-none mb-2">
                 ⏳ <strong>Verifying Payment at Counter...</strong><br>Please wait while counter confirms your payment.
             </div>
 
@@ -164,7 +206,7 @@
             <div class="bill-meta small">
                 <div class="d-flex justify-content-between">
                     <span><strong>Table:</strong> <span id="billTableNo">#1</span></span>
-                    <span><strong>Status:</strong> PAID (UPI)</span>
+                    <span><strong>Status:</strong> PAID (<span id="billPaymentMode">UPI</span>)</span>
                 </div>
                 <div class="d-flex justify-content-between mt-1">
                     <span><strong>Date:</strong> <span id="billDate">--/--/2026</span></span>
@@ -183,7 +225,7 @@
                 </thead>
                 <tbody id="billItemsTableBody"></tbody>
             </table>
-                        <hr class="bill-divider">
+            <hr class="bill-divider">
             <div class="bill-totals small">
                 <div class="d-flex justify-content-between fs-5 mt-2 pt-2" style="border-top:1px solid #000;">
                     <strong>GRAND TOTAL PAID:</strong>

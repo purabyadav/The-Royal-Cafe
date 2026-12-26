@@ -134,6 +134,7 @@ $("#placeOrderBtn").on("click", async () => {
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: "Pending",
         paymentStatus: "Unpaid",
+        paymentMethod: "Pending",
         timestamp: Date.now()
     };
 
@@ -157,10 +158,8 @@ $("#placeOrderBtn").on("click", async () => {
     renderMenuGrid();
     updateBottomCart();
 
-    
-        tableLiveOrders.push(order);
-        updateTableSessionUI(tableLiveOrders);
-    
+    tableLiveOrders.push(order);
+    updateTableSessionUI(tableLiveOrders);
 });
 
 function getCombinedTableSummary(ordersList) {
@@ -189,6 +188,8 @@ function updateTableSessionUI(ordersList) {
 
     const allPaid = ordersList.every(o => o.paymentStatus === "Paid");
     if (allPaid) {
+        $("#paymentChoiceModal").addClass("d-none");
+        $("#cashPaymentModal").addClass("d-none");
         $("#upiPaymentModal").addClass("d-none");
         $("#verifyingPaymentBox").addClass("d-none");
         if (!paymentCompletedShown) {
@@ -205,7 +206,12 @@ function updateTableSessionUI(ordersList) {
     $("#liveorderTracker").removeClass("d-none");
     $("#activeBillAmount").text(`₹${grandTotal}`);
 
-    if (latestOrder.status === "Ready") {
+    const isCashRequested = ordersList.some(o => o.paymentStatus === "Cash_Requested");
+
+    if (isCashRequested) {
+        $("#orderStatusBadge").text("💵 Cash Payment Requested");
+        $("#orderStatusMessage").text(`Table #${tableNo}: Aapki Cash Payment request counter par bhej di gayi hai! Kripya counter par aakar payment kar dein.`);
+    } else if (latestOrder.status === "Ready") {
         $("#orderStatusBadge").text("✅ Ready");
         $("#orderStatusMessage").text(`Table #${tableNo}: Aapka order taiyar hai! Khana khatam hone par neeche bill button dabayein.`);
     } else if (latestOrder.status === "Preparing") {
@@ -216,19 +222,68 @@ function updateTableSessionUI(ordersList) {
         $("#orderStatusMessage").text(`Table #${tableNo}: Aapka order counter par pahunch gaya hai.`);
     }
 
-    const sig = ordersList.map(o => `${o.id}:${o.status}`).join("|");
+    const sig = ordersList.map(o => `${o.id}:${o.status}:${o.paymentStatus}`).join("|");
     if (lastStatusSig && sig !== lastStatusSig) {
         if (RoyalDB.playCustomerBell) RoyalDB.playCustomerBell();
     }
     lastStatusSig = sig;
 }
 
+// Step 1: "I Have Done / Please Give Me a Bill" -> Open Cash vs UPI Selection Modal
 $("#requestBillBtn").on("click", () => {
     const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
     if (!activeUnpaid.length) {
         alert("Pehle kam se kam ek order karein!");
         return;
     }
+
+    const { grandTotal } = getCombinedTableSummary(activeUnpaid);
+    $("#choiceModalTable").text(tableNo);
+    $("#choiceModalAmount").text(grandTotal);
+    $("#paymentChoiceModal").removeClass("d-none");
+});
+
+// Step 2A: Customer Selects CASH Payment
+$("#chooseCashPayBtn").on("click", async () => {
+    const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
+    if (!activeUnpaid.length) return;
+
+    const { grandTotal } = getCombinedTableSummary(activeUnpaid);
+    $("#paymentChoiceModal").addClass("d-none");
+    $("#cashModalTable").text(tableNo);
+    $("#cashModalAmount").text(grandTotal);
+    $("#cashPaymentModal").removeClass("d-none");
+
+    // Update Local Storage
+    const localOrders = RoyalDB.getOrders();
+    localOrders.forEach(o => {
+        if (activeUnpaid.some(u => u.id === o.id)) {
+            o.paymentMethod = "CASH";
+            o.paymentStatus = "Cash_Requested";
+        }
+    });
+    RoyalDB.saveOrders(localOrders);
+
+    // Update Firebase Live Counter
+    if (liveDB) {
+        for (const o of activeUnpaid) {
+            try {
+                await liveDB.collection("orders").doc(o.id).update({
+                    paymentMethod: "CASH",
+                    paymentStatus: "Cash_Requested",
+                    cashRequestTime: Date.now()
+                });
+            } catch (e) {
+                console.error("Cash Request Update Error:", e);
+            }
+        }
+    }
+});
+
+// Helper function to open UPI Modal
+function openUpiQrModal() {
+    const activeUnpaid = tableLiveOrders.filter(o => o.paymentStatus !== "Paid");
+    if (!activeUnpaid.length) return;
 
     const { grandTotal } = getCombinedTableSummary(activeUnpaid);
     const upiParams = `pa=${encodeURIComponent(CAFE_UPI_ID)}&pn=${encodeURIComponent(CAFE_UPI_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Table " + tableNo + " Bill")}`;
@@ -244,8 +299,14 @@ $("#requestBillBtn").on("click", () => {
     document.getElementById("payPaytmBtn").href = `paytmmp://pay?${upiParams}`;
     document.getElementById("payNaviBtn").href = standardUpiUrl;
 
+    $("#paymentChoiceModal").addClass("d-none");
+    $("#cashPaymentModal").addClass("d-none");
     $("#upiPaymentModal").removeClass("d-none");
-});
+}
+
+// Step 2B: Customer Selects UPI Payment (or switches from Cash to UPI)
+$("#chooseUpiPayBtn").on("click", openUpiQrModal);
+$("#switchToUpiBtn").on("click", openUpiQrModal);
 
 $("#iHavePaidBtn").on("click", async () => {
     $("#verifyingPaymentBox").removeClass("d-none");
@@ -257,7 +318,10 @@ $("#iHavePaidBtn").on("click", async () => {
     if (liveDB) {
         for (const o of activeUnpaid) {
             try {
-                await liveDB.collection("orders").doc(o.id).update({ paymentStatus: "Verifying" });
+                await liveDB.collection("orders").doc(o.id).update({
+                    paymentMethod: "UPI",
+                    paymentStatus: "Verifying"
+                });
             } catch (e) {
                 console.error(e);
             }
@@ -265,10 +329,12 @@ $("#iHavePaidBtn").on("click", async () => {
     }
 });
 
-
 function showFinalPaidBill(paidOrdersList) {
     const { items, grandTotal } = getCombinedTableSummary(paidOrdersList);
+    const payMode = (paidOrdersList[0] && paidOrdersList[0].paymentMethod === "CASH") ? "CASH" : "UPI";
+
     $("#billTableNo").text(`#${tableNo}`);
+    $("#billPaymentMode").text(payMode);
     $("#billDate").text(new Date().toLocaleDateString('en-IN'));
     $("#billTime").text(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     $("#billGrandTotal").text(`₹${grandTotal}`);
@@ -284,13 +350,15 @@ function showFinalPaidBill(paidOrdersList) {
 
     $("#customerBillModal").removeClass("d-none");
 
-        sessionOrderIds = [];
+    sessionOrderIds = [];
     localStorage.removeItem(`royal_session_orders_t${tableNo}`);
     $("#liveorderTracker").addClass("d-none");
 }
 
 $("#saveBillToGalleryBtn").on("click", () => {
     const { items, grandTotal } = getCombinedTableSummary(tableLiveOrders);
+    const payMode = (tableLiveOrders[0] && tableLiveOrders[0].paymentMethod === "CASH") ? "CASH" : "UPI";
+
     const canvas = document.createElement("canvas");
     const rowHeight = 28;
     canvas.width = 420;
@@ -305,13 +373,13 @@ $("#saveBillToGalleryBtn").on("click", () => {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("PAYMENT SUCCESSFUL - PAYMENT DONE", 210, 37);
+    ctx.fillText(`PAYMENT SUCCESSFUL (${payMode}) - DONE`, 210, 37);
 
     ctx.fillStyle = "#111111";
     ctx.font = "bold 20px Georgia";
     ctx.fillText("THE ROYAL CAFE", 210, 78);
     ctx.font = "12px Arial";
-    ctx.fillText("Vijay Nagar, Indore (M.P.) | PAID RECEIPT", 210, 98);
+    ctx.fillText(`Vijay Nagar, Indore (M.P.) | PAID (${payMode})`, 210, 98);
 
     ctx.textAlign = "left";
     ctx.fillText(`Table: #${tableNo}`, 25, 130);
@@ -358,7 +426,7 @@ $("#saveBillToGalleryBtn").on("click", () => {
     ctx.fillText("Thank You For Dining With Us!", 210, y);
 
     const link = document.createElement("a");
-    link.download = `RoyalCafe_Table${tableNo}_Bill.png`;
+    link.download = `RoyalCafe_Table${tableNo}_${payMode}_Bill.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
 });
@@ -370,7 +438,6 @@ $("#closeFinalBillBtn").on("click", () => {
     const paidBtn = document.getElementById("iHavePaidBtn");
     paidBtn.disabled = false;
     paidBtn.innerText = "✅ I Have Paid";
-
 });
 
 function listenToTableOrders() {

@@ -15,7 +15,7 @@
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h2 class="brand-title text-warning mb-0 fs-3">👩‍🍳 The Royal Cafe — Counter</h2>
-                <small class="text-white opacity-75">Live Table Management, UPI Verification & Combined Billing</small>
+                <small class="text-white opacity-75">Live Table Management, Cash & UPI Verification & Combined Billing</small>
             </div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <span class="table-pill fw-semibold">🟢 Live Sync Active</span>
@@ -28,29 +28,41 @@
     <!-- Main Dashboard Container -->
     <div class="container my-4 no-print">
 
-        <!-- 4 Live Retail Summary Stat Cards -->
+        <!-- Live Retail Summary Stat Cards (With Cash vs UPI Breakdown) -->
         <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="status-tracker-card text-center">
                     <small class="text-uppercase opacity-75">Total Orders</small>
                     <h2 class="text-warning mt-1 mb-0" id="statTotalOrders">0</h2>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="status-tracker-card text-center">
-                    <small class="text-uppercase opacity-75">Pending / Preparing</small>
+                    <small class="text-uppercase opacity-75">Active / Pending</small>
                     <h2 class="text-white mt-1 mb-0" id="statActiveOrders">0</h2>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="status-tracker-card text-center">
                     <small class="text-uppercase opacity-75">Ready / Served</small>
                     <h2 class="text-warning mt-1 mb-0" id="statReadyOrders">0</h2>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="status-tracker-card text-center">
-                    <small class="text-uppercase opacity-75">Today's Revenue</small>
+                    <small class="text-uppercase opacity-75">💵 Cash Sales</small>
+                    <h2 class="text-success mt-1 mb-0" id="statCashRevenue">₹0</h2>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="status-tracker-card text-center">
+                    <small class="text-uppercase opacity-75">📱 UPI Sales</small>
+                    <h2 class="text-info mt-1 mb-0" id="statUpiRevenue">₹0</h2>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="status-tracker-card text-center">
+                    <small class="text-uppercase opacity-75">Today's Total</small>
                     <h2 class="text-warning mt-1 mb-0" id="statTotalRevenue">₹0</h2>
                 </div>
             </div>
@@ -59,11 +71,12 @@
         <!-- Counter Filter & Search Controls -->
         <div class="status-tracker-card mb-4">
             <div class="row g-2 align-items-center justify-content-between">
-                <div class="col-md-5">
+                <div class="col-md-4">
                     <input type="text" id="adminSearchInput" class="form-control rounded-pill px-3" placeholder="🔎︎ Search by Table No or Order ID...">
                 </div>
-                <div class="col-md-7 text-center">
+                <div class="col-md-8 text-center">
                     <button class="cat-pill-btn active" onclick="setAdminFilter('All', this)">All</button>
+                    <button class="cat-pill-btn" onclick="setAdminFilter('Cash_Requested', this)">💵 Cash Requests</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Pending', this)">⌛ Pending</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Preparing', this)">👨‍🍳 Preparing</button>
                     <button class="cat-pill-btn" onclick="setAdminFilter('Ready', this)">✅ Ready</button>
@@ -95,7 +108,7 @@
                 </div>
                 <div class="d-flex justify-content-between mt-1">
                     <span><strong>Date:</strong> <span id="cBillDate">--/--/2026</span></span>
-                    <span><strong>Time:</strong> <span id="cBillTime">--:--</span></span>
+                    <span><strong>Mode:</strong> <span id="cBillMode">PAID</span></span>
                 </div>
             </div>
             <hr class="bill-divider">
