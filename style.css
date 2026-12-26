@@ -1,6 +1,6 @@
 body {
     background: linear-gradient(rgba(28, 17, 11, 0.88), rgba(20, 12, 8, 0.92)),
-                url('images/menu-bg.jpg') no-repeat center center fixed;
+    url('images/menu-bg.jpg') no-repeat center center scroll;
     background-size: cover;
     color: #fff;
 }
@@ -10,14 +10,13 @@ body.admin-body { background: #1a110b; }
 #welcomeoverlay {
     position: fixed; inset: 0;
     background: linear-gradient(rgba(18, 10, 6, 0.78), rgba(18, 10, 6, 0.85)),
-                url('images/welcome-bg.jpg') no-repeat center center;
+    url('images/welcome-bg.jpg') no-repeat center center;
     background-size: cover;
     display: flex; align-items: center; justify-content: center;
     z-index: 3000; padding: 15px; text-align: center;
 }
 .pamphlet-box {
-    background: rgba(35, 21, 14, 0.85);
-    backdrop-filter: blur(10px);
+    background: rgba(35, 21, 14, 0.98);
     border: 2px solid #d4af37;
     border-radius: 24px;
     padding: 32px 24px;

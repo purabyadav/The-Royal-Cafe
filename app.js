@@ -55,7 +55,7 @@ function renderMenuGrid() {
     $("#menuCardsGrid").html(filtered.map(item => `
         <div class="col-6 col-md-4">
             <div class="menu-item-card">
-                <img src="${item.img}" alt="${item.name}">
+                <img src="${item.img}" alt="${item.name}" loading="lazy" decoding="async"> 
                 <div class="menu-card-body">
                     <div>
                         <span class="badge bg-dark text-warning mb-1" style="font-size:0.7rem;">${item.category}</span>

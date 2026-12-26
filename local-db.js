@@ -6,10 +6,10 @@ const RoyalDB = {
     { id: 4, name: "Cold Coffee", price: 50, category: "Tea & Coffee", img: "images/cold-coffee.jpg" },
     { id: 5, name: "Poha", price: 20, category: "Snacks", img: "images/poha.jpg" },
     { id: 6, name: "Samosa", price: 20, category: "Snacks", img: "images/samosa.jpg" },
-    { id: 7, name: "Veg Samosa", price: 50, category: "Snacks", img: "images/veg-samosa.jpg" },
+    { id: 7, name: "Bake Samosa", price: 50, category: "Snacks", img: "images/bake-samosa.jpg" },
     { id: 8, name: "French Fries", price: 60, category: "Snacks", img: "images/french-fries.jpg" },
-    { id: 9, name: "Sandwich", price: 50, category: "Fast Food", img: "images/sandwich.jpg" },
-    { id: 10, name: "Burger", price: 50, category: "Fast Food", img: "images/burger.jpg" },
+    { id: 9, name: "Grilled Sandwich", price: 50, category: "Fast Food", img: "images/grilled-sandwich.jpg" },
+    { id: 10, name: "Cheese Burger", price: 50, category: "Fast Food", img: "images/cheese-burger.jpg" },
     { id: 11, name: "White Sauce Pasta", price: 80, category: "Fast Food", img: "images/white-sauce-pasta.jpg" },
     { id: 12, name: "Farmhouse Pizza", price: 100, category: "Fast Food", img: "images/farmhouse-pizza.jpg" }
   ],
